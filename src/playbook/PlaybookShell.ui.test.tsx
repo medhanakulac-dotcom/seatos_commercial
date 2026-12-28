@@ -15,28 +15,29 @@ describe('Playbook sidebar group', () => {
   beforeEach(() => localStorage.clear());
   afterEach(cleanup);
 
-  it('folds and unfolds from its heading, leaving the other groups alone', async () => {
+  it('starts folded, then unfolds and folds from its heading, leaving the other groups alone', async () => {
     show();
-    expect(item('CS Toolkit')).toBeInTheDocument();
-    await userEvent.click(heading());
     expect(heading()).toHaveAttribute('aria-expanded', 'false');
     expect(item('CS Toolkit')).toBeNull();
     expect(item('Deal Calculator')).toBeInTheDocument();
     await userEvent.click(heading());
+    expect(heading()).toHaveAttribute('aria-expanded', 'true');
     expect(item('CS Toolkit')).toBeInTheDocument();
+    await userEvent.click(heading());
+    expect(item('CS Toolkit')).toBeNull();
   });
 
-  it('stays folded on the next visit', async () => {
+  it('stays unfolded on the next visit once opened', async () => {
     const { unmount } = show();
     await userEvent.click(heading());
     unmount();
     show();
-    expect(item('CS Toolkit')).toBeNull();
+    expect(item('CS Toolkit')).toBeInTheDocument();
   });
 
-  it('opens unfolded when the saved value is unreadable', () => {
-    localStorage.setItem('pf-folded-groups', '{oops');
+  it('starts folded when the saved value is unreadable', () => {
+    localStorage.setItem('pf-group-folds', '{oops');
     show();
-    expect(item('CS Toolkit')).toBeInTheDocument();
+    expect(item('CS Toolkit')).toBeNull();
   });
 });

@@ -57,14 +57,15 @@ const groupLabel = {
   textTransform: "uppercase", fontWeight: "700",
 };
 
-// Folded sidebar groups are remembered in this browser.
-const FOLDED_KEY = "pf-folded-groups";
-function readFolded() {
+// The groups someone folded (true) or unfolded (false) are remembered in this browser;
+// the rest follow `startFolded` in navigation.js.
+const FOLDS_KEY = "pf-group-folds";
+function readFolds() {
   try {
-    const saved = JSON.parse(localStorage.getItem(FOLDED_KEY));
-    return Array.isArray(saved) ? saved : [];
+    const saved = JSON.parse(localStorage.getItem(FOLDS_KEY));
+    return saved && typeof saved === "object" ? saved : {};
   } catch {
-    return [];
+    return {};
   }
 }
 
@@ -114,7 +115,7 @@ export default function PlaybookShell({ userEmail, isAdmin, activeTool, onOpenTo
   // Set when search jumps to a spot inside a section, so the section can open the right sub-tab.
   const [request, setRequest] = useState(null);
   const [collapsed, setCollapsed] = useState(isMobile);
-  const [folded, setFolded] = useState(readFolded);
+  const [folds, setFolds] = useState(readFolds);
   const [q, setQ] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const mainRef = useRef(null);
@@ -163,10 +164,11 @@ export default function PlaybookShell({ userEmail, isAdmin, activeTool, onOpenTo
   };
 
   const toggleSidebar = () => setCollapsed((c) => !c);
-  const toggleGroup = (group) => {
-    const next = folded.includes(group) ? folded.filter((g) => g !== group) : [...folded, group];
-    setFolded(next);
-    try { localStorage.setItem(FOLDED_KEY, JSON.stringify(next)); } catch { /* storage blocked: fold for this visit only */ }
+  const isGroupFolded = (g) => !!g.collapsible && (folds[g.group] ?? !!g.startFolded);
+  const toggleGroup = (g) => {
+    const next = { ...folds, [g.group]: !isGroupFolded(g) };
+    setFolds(next);
+    try { localStorage.setItem(FOLDS_KEY, JSON.stringify(next)); } catch { /* storage blocked: fold for this visit only */ }
   };
   useEffect(() => {
     const onResize = () => { if (isMobile()) setCollapsed(true); };
@@ -233,12 +235,12 @@ export default function PlaybookShell({ userEmail, isAdmin, activeTool, onOpenTo
 
           <nav className="navx" style={{ padding: "14px 12px", flex: "1", display: "flex", flexDirection: "column", gap: "4px", overflowY: "auto" }}>
             {NAV.map((g, gi) => {
-              const isFolded = !!g.collapsible && folded.includes(g.group);
+              const isFolded = isGroupFolded(g);
               const headStyle = { ...groupLabel, padding: gi === 0 ? "6px 12px 4px" : "14px 12px 4px", display: "flex", alignItems: "center", gap: "8px" };
               return (
                 <div key={g.group} style={{ display: "contents" }}>
                   {g.collapsible ? (
-                    <GroupToggle label={g.group} folded={isFolded} current={isFolded && g.items.some(isOn)} onClick={() => toggleGroup(g.group)} style={headStyle} />
+                    <GroupToggle label={g.group} folded={isFolded} current={isFolded && g.items.some(isOn)} onClick={() => toggleGroup(g)} style={headStyle} />
                   ) : (
                     <div style={headStyle}>
                       {g.group}
