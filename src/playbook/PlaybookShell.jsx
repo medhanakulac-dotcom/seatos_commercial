@@ -57,6 +57,33 @@ const groupLabel = {
   textTransform: "uppercase", fontWeight: "700",
 };
 
+// Folded sidebar groups are remembered in this browser.
+const FOLDED_KEY = "pf-folded-groups";
+function readFolded() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(FOLDED_KEY));
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
+
+// `current` marks a folded group that holds the open page, since its active item is hidden.
+function GroupToggle({ label, folded, current, onClick, style }) {
+  return (
+    <Hover
+      as="button"
+      onClick={onClick}
+      aria-expanded={!folded}
+      style={{ ...style, justifyContent: "space-between", width: "100%", border: "none", background: "transparent", cursor: "pointer", textAlign: "left", ...(current && { color: "#F5A623" }) }}
+      hover={{ color: "rgba(255,255,255,0.75)" }}
+    >
+      {label}
+      <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" style={{ flexShrink: "0", transform: folded ? "rotate(-90deg)" : "none", transition: "transform .15s" }}><path d="M6 9l6 6 6-6" /></svg>
+    </Hover>
+  );
+}
+
 function NavItem({ item, active, onClick }) {
   const badge = item.badge && (
     <span style={{ fontSize: "9px", fontWeight: "800", color: "#1A1A1A", background: item.badge.bg, padding: "2px 7px", borderRadius: "20px", marginLeft: "auto", whiteSpace: "nowrap" }}>
@@ -87,6 +114,7 @@ export default function PlaybookShell({ userEmail, isAdmin, activeTool, onOpenTo
   // Set when search jumps to a spot inside a section, so the section can open the right sub-tab.
   const [request, setRequest] = useState(null);
   const [collapsed, setCollapsed] = useState(isMobile);
+  const [folded, setFolded] = useState(readFolded);
   const [q, setQ] = useState("");
   const [searchFocused, setSearchFocused] = useState(false);
   const mainRef = useRef(null);
@@ -135,6 +163,11 @@ export default function PlaybookShell({ userEmail, isAdmin, activeTool, onOpenTo
   };
 
   const toggleSidebar = () => setCollapsed((c) => !c);
+  const toggleGroup = (group) => {
+    const next = folded.includes(group) ? folded.filter((g) => g !== group) : [...folded, group];
+    setFolded(next);
+    try { localStorage.setItem(FOLDED_KEY, JSON.stringify(next)); } catch { /* storage blocked: fold for this visit only */ }
+  };
   useEffect(() => {
     const onResize = () => { if (isMobile()) setCollapsed(true); };
     window.addEventListener("resize", onResize);
@@ -199,26 +232,34 @@ export default function PlaybookShell({ userEmail, isAdmin, activeTool, onOpenTo
           </div>
 
           <nav className="navx" style={{ padding: "14px 12px", flex: "1", display: "flex", flexDirection: "column", gap: "4px", overflowY: "auto" }}>
-            {NAV.map((g, gi) => (
-              <div key={g.group} style={{ display: "contents" }}>
-                <div style={{ ...groupLabel, padding: gi === 0 ? "6px 12px 4px" : "14px 12px 4px", display: "flex", alignItems: "center", gap: "8px" }}>
-                  {g.group}
-                  {g.badge && (
-                    <span style={{ fontSize: "9px", fontWeight: "800", color: "#1A1A1A", background: g.badge.bg, padding: "2px 7px", borderRadius: "20px", letterSpacing: "0.4px", whiteSpace: "nowrap" }}>{g.badge.text}</span>
+            {NAV.map((g, gi) => {
+              const isFolded = !!g.collapsible && folded.includes(g.group);
+              const headStyle = { ...groupLabel, padding: gi === 0 ? "6px 12px 4px" : "14px 12px 4px", display: "flex", alignItems: "center", gap: "8px" };
+              return (
+                <div key={g.group} style={{ display: "contents" }}>
+                  {g.collapsible ? (
+                    <GroupToggle label={g.group} folded={isFolded} current={isFolded && g.items.some(isOn)} onClick={() => toggleGroup(g.group)} style={headStyle} />
+                  ) : (
+                    <div style={headStyle}>
+                      {g.group}
+                      {g.badge && (
+                        <span style={{ fontSize: "9px", fontWeight: "800", color: "#1A1A1A", background: g.badge.bg, padding: "2px 7px", borderRadius: "20px", letterSpacing: "0.4px", whiteSpace: "nowrap" }}>{g.badge.text}</span>
+                      )}
+                    </div>
                   )}
+                  {!isFolded && g.items
+                    .filter((item) => !item.adminOnly || isAdmin)
+                    .map((item) => (
+                      <NavItem
+                        key={item.section || item.tool}
+                        item={item}
+                        active={isOn(item)}
+                        onClick={item.tool ? () => openTool(item.tool) : go(item.section)}
+                      />
+                    ))}
                 </div>
-                {g.items
-                  .filter((item) => !item.adminOnly || isAdmin)
-                  .map((item) => (
-                    <NavItem
-                      key={item.section || item.tool}
-                      item={item}
-                      active={isOn(item)}
-                      onClick={item.tool ? () => openTool(item.tool) : go(item.section)}
-                    />
-                  ))}
-              </div>
-            ))}
+              );
+            })}
           </nav>
 
           <div style={{ padding: "14px 14px", borderTop: "1px solid rgba(255,255,255,0.06)" }}>

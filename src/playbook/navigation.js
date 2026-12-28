@@ -44,6 +44,7 @@ export const TOOLS = {
 const Q4 = { text: "Q4", bg: "#B9A6FF" };
 
 // Sidebar. `accent` colours the active bar; `iconAccent` overrides the active icon colour.
+// `collapsible` groups fold and unfold from their heading.
 export const NAV = [
   {
     group: "Workspace",
@@ -51,6 +52,7 @@ export const NAV = [
   },
   {
     group: "Playbook",
+    collapsible: true,
     items: [
       { section: "sales", label: "Sales Process", icon: icSales, accent: "#7C5CFC" },
       { section: "toolkit", label: "Selling Toolkit", icon: icToolkit, accent: "#E84C88" },
