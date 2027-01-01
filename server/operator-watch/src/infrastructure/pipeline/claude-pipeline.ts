@@ -1,7 +1,7 @@
 import type Anthropic from '@anthropic-ai/sdk';
 import { betaZodTool } from '@anthropic-ai/sdk/helpers/beta/zod';
 import { z } from 'zod/v4';
-import { AssessmentOutput } from '../../domain/pipeline/assessment';
+import { ASSESSMENT_PARTS, AssessmentOutput } from '../../domain/pipeline/assessment';
 import { BANT_QUESTION_LIST } from '../../domain/pipeline/brief';
 import { PipelineAnalyst, SummaryOutput } from '../../domain/pipeline/pipeline.ports';
 import { FORECASTS, MOMENTUM, RISK_CATEGORIES, SEVERITIES } from '../../domain/pipeline/pipeline.types';
@@ -43,6 +43,7 @@ Plan
 - bucket: must_close (should be signed this week), must_advance (can reach the next stage), must_qualify (BANT information is missing), must_recover (a real deal in serious trouble), must_disqualify (should leave the forecast).
 - One to three actions, each due in the week after the reviewed week. Name the person to contact, the exact subject or question, and what result counts as success. "Follow up with the customer" is not an action. If no contact is known, the first action is to find the right person, and say how.
 
+The review is filled in over several requests, each asking for some of its fields. Fill in the fields this request asks for, judging the whole deal the same way each time.
 Use "" and [] where there is nothing to say. Keep every text short: one or two sentences.`;
 
 const SUMMARY_SYSTEM = `${PRINCIPLES}
@@ -54,8 +55,12 @@ You write the opening of the weekly pipeline review for management, from assessm
 
 export class ClaudePipelineAnalyst implements PipelineAnalyst {
   constructor(private readonly claude: ClaudeLike) {}
-  assess(brief: string) {
-    return this.claude.structured({ system: ASSESS_SYSTEM, user: brief, schema: AssessmentOutput, effort: 'medium' });
+  async assess(brief: string): Promise<AssessmentOutput> {
+    const ask = <T>(schema: z.ZodType<T>) => this.claude.structured({ system: ASSESS_SYSTEM, user: brief, schema, effort: 'medium' });
+    // The first part alone, so the other two read the brief from the prompt cache it leaves behind.
+    const week = await ask(ASSESSMENT_PARTS.week);
+    const [bant, outlook] = await Promise.all([ask(ASSESSMENT_PARTS.bant), ask(ASSESSMENT_PARTS.outlook)]);
+    return { ...week, ...bant, ...outlook };
   }
   summarize(brief: string) {
     return this.claude.structured({ system: SUMMARY_SYSTEM, user: brief, schema: SummaryOutput, effort: 'medium' });

@@ -78,20 +78,57 @@ export class ClaudeClient implements ClaudeLike {
   }
 
   async structured<T>({ system, user, schema, effort, memory }: { system: string; user: string; schema: z.ZodType<T>; effort: Effort; memory?: boolean }): Promise<T> {
-    const response = await this.client.beta.messages.parse({
-      model: memory ? this.config.memoryModel : this.config.model,
-      max_tokens: 16000,
-      betas: ['server-side-fallback-2026-07-01'],
-      fallbacks: 'default',
-      cache_control: { type: 'ephemeral' },
-      system,
-      messages: [{ role: 'user', content: user }],
-      output_config: { effort, format: betaZodOutputFormat(schema) },
-    });
+    const model = memory ? this.config.memoryModel : this.config.model;
+    let response;
+    try {
+      response = await this.client.beta.messages.parse({
+        model,
+        max_tokens: 16000,
+        betas: ['server-side-fallback-2026-07-01'],
+        fallbacks: 'default',
+        cache_control: { type: 'ephemeral' },
+        system,
+        messages: [{ role: 'user', content: user }],
+        output_config: { effort, format: betaZodOutputFormat(schema) },
+      });
+    } catch (error) {
+      // A schema the API cannot enforce is a fault of ours, not of the deal: ask for the same JSON unenforced and check it here.
+      if (error instanceof Anthropic.BadRequestError && /grammar is too large/i.test(error.message)) return this.unenforced({ system, user, schema, effort, model });
+      throw error;
+    }
     if (response.stop_reason === 'refusal') throw new ClaudeRefusalError(response.stop_details?.category);
     if (response.stop_reason === 'max_tokens') throw new Error('Claude ran out of output tokens before finishing');
     if (response.parsed_output == null) throw new Error('Claude returned output that does not match the expected format');
     return response.parsed_output as T;
+  }
+
+  /** The same question with the schema written into the prompt instead of enforced by the API; the answer is validated here. */
+  private async unenforced<T>({ system, user, schema, effort, model }: { system: string; user: string; schema: z.ZodType<T>; effort: Effort; model: string }): Promise<T> {
+    const response = await this.client.beta.messages.create({
+      model,
+      max_tokens: 16000,
+      betas: ['server-side-fallback-2026-07-01'],
+      fallbacks: 'default',
+      cache_control: { type: 'ephemeral' },
+      system: `${system}\n\nAnswer with one JSON object and nothing else: no introduction, no code fence. It must match this JSON Schema:\n${JSON.stringify(z.toJSONSchema(schema))}`,
+      messages: [{ role: 'user', content: user }],
+      output_config: { effort },
+    });
+    if (response.stop_reason === 'refusal') throw new ClaudeRefusalError(response.stop_details?.category);
+    if (response.stop_reason === 'max_tokens') throw new Error('Claude ran out of output tokens before finishing');
+    const text = response.content
+      .filter((b): b is Anthropic.Beta.BetaTextBlock => b.type === 'text')
+      .map((b) => b.text)
+      .join('');
+    let data: unknown;
+    try {
+      data = JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}') + 1));
+    } catch {
+      data = undefined;
+    }
+    const parsed = schema.safeParse(data);
+    if (!parsed.success) throw new Error('Claude returned output that does not match the expected format');
+    return parsed.data;
   }
 
   async converse(input: { system: string; messages: Anthropic.Beta.BetaMessageParam[]; tools: BetaRunnableTool<any>[]; effort: Effort; maxIterations: number; web?: boolean }): Promise<string> {

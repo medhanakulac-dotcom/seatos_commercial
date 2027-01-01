@@ -80,6 +80,16 @@ export const AssessmentOutput = z.object({
 });
 export type AssessmentOutput = z.infer<typeof AssessmentOutput>;
 
+/**
+ * The assessment in three requests. As one output format it is refused by the API ("The compiled grammar is too
+ * large"), so each part is asked for on its own and the answers are joined. Together the parts hold every field once.
+ */
+export const ASSESSMENT_PARTS = {
+  week: AssessmentOutput.pick({ summary: true, week: true, stakeholders: true, requirements: true, objections: true, last_meaningful_contact: true, previous_actions: true }),
+  bant: AssessmentOutput.pick({ bant: true }),
+  outlook: AssessmentOutput.pick({ momentum: true, momentum_reason: true, risks: true, forecast: true, blockers: true, plan: true }),
+};
+
 // ── what the product accepts ──────────────────────────────────────────────────────────────────────────────────────────
 
 const flat = (s: string) => s.normalize('NFKC').toLowerCase().replace(/[\s\u200b]+/g, ' ').replace(/[“”]/g, '"').replace(/[‘’]/g, "'").trim();

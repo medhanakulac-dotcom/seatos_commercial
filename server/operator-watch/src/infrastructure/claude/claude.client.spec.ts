@@ -50,6 +50,26 @@ describe('ClaudeClient against the Messages API shape', () => {
     }
   });
 
+  it('asks again without the enforced format when the API finds the schema too large, and checks the answer itself', async () => {
+    const api = await fakeApi([
+      () => ({ __error: 'The compiled grammar is too large, which would cause performance issues.' }),
+      () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: '```json\n{"subject":"Hi","body":"Hello"}\n```' }] }),
+      () => ({ __error: 'The compiled grammar is too large, which would cause performance issues.' }),
+      () => ({ stop_reason: 'end_turn', content: [{ type: 'text', text: '{"subject":"Hi"}' }] }),
+    ]);
+    try {
+      const ask = () => new ClaudeClient(config, api.client).structured({ system: 'SYS', user: 'USER', schema: z.object({ subject: z.string(), body: z.string() }), effort: 'low' });
+      expect(await ask()).toEqual({ subject: 'Hi', body: 'Hello' });
+      expect(api.sent).toHaveLength(2);
+      expect(api.sent[1].body.output_config).toEqual({ effort: 'low' });
+      expect(api.sent[1].body.system).toContain('JSON Schema');
+      expect(api.sent[1].body.messages).toEqual([{ role: 'user', content: 'USER' }]);
+      await expect(ask()).rejects.toThrow(/does not match the expected format/);
+    } finally {
+      await api.close();
+    }
+  });
+
   it('runs the tool loop to the final answer', async () => {
     const api = await fakeApi([
       () => ({ stop_reason: 'tool_use', content: [{ type: 'tool_use', id: 'toolu_1', name: 'get_operator_context', input: {} }] }),
