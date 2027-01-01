@@ -9,6 +9,7 @@ export const OW_PAGES = {
   home: '/',
   accounts: '/accounts',
   settings: '/settings',
+  pipeline: '/pipeline',
 } as const;
 
 export type OwPage = keyof typeof OW_PAGES;

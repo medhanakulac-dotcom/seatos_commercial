@@ -4,7 +4,7 @@
 import {
   icHome, icSales, icToolkit, icOnboarding, icTraining, icCS, icCSTools,
   icPricing, icCalc, icProposal, icContract, icTemplates, icAdmin,
-  icOwHome, icOwAccounts, icOwSettings,
+  icOwHome, icOwAccounts, icOwSettings, icPipelineReview,
 } from "./ui.jsx";
 import Home from "./sections/Home.jsx";
 import SalesProcess from "./sections/SalesProcess.jsx";
@@ -39,6 +39,8 @@ export const TOOLS = {
   "ow-home": { title: "Operator Watch" },
   "ow-accounts": { title: "Operator Watch · Accounts" },
   "ow-settings": { title: "Operator Watch · Settings" },
+  // Pipeline Review: the weekly review of the HubSpot Sales Pipeline (a page of the same app and API).
+  "ow-pipeline": { title: "Pipeline Review" },
 };
 
 const Q4 = { text: "Q4", bg: "#B9A6FF" };
@@ -60,6 +62,11 @@ export const NAV = [
       { section: "cstk", label: "CS Toolkit", icon: icCSTools, accent: "#1aa897", iconAccent: "#2DD4BF" },
       { section: "pricing", label: "Pricing & Packages", icon: icPricing, accent: "#E84C88" },
     ],
+  },
+  {
+    group: "Sales Management",
+    badge: { text: "New", bg: "#F5A623" },
+    items: [{ tool: "ow-pipeline", label: "Pipeline Review", icon: icPipelineReview, accent: "#F5A623" }],
   },
   {
     group: "Operator Watch",

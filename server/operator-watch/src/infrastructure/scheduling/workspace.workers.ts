@@ -1,5 +1,6 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnModuleDestroy } from '@nestjs/common';
 import { RunService } from '../../domain/workspace/services/run.service';
+import { PipelineReviewService } from '../../domain/pipeline/review.service';
 import { SendingService } from '../../domain/workspace/services/sending.service';
 
 const PIPELINE_TICK_MS = 60_000;
@@ -18,12 +19,14 @@ export class WorkspaceWorkers implements OnApplicationBootstrap, OnModuleDestroy
   constructor(
     private readonly runs: RunService,
     private readonly sending: SendingService,
+    private readonly pipelineReview: PipelineReviewService,
   ) {}
 
   onApplicationBootstrap(): void {
     if (process.env.WORKSPACE_WORKERS === 'false') return;
     this.timers.push(setInterval(() => void this.safely('pipeline tick', () => this.runs.tick()), PIPELINE_TICK_MS));
     this.timers.push(setInterval(() => void this.safely('send worker', () => this.sending.processDue()), SEND_TICK_MS));
+    this.timers.push(setInterval(() => void this.safely('pipeline review', () => this.pipelineReview.tick()), PIPELINE_TICK_MS));
     this.logger.log('Pipeline scheduler and send worker started');
   }
 
