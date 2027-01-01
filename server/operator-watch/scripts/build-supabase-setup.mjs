@@ -67,22 +67,33 @@ create extension if not exists pg_net;
 --      select vault.create_secret('<the CRON_SECRET value>', 'operator_watch_cron_secret');
 --    To change it later: select vault.update_secret((select id from vault.secrets where name = 'operator_watch_cron_secret'), '<new value>');
 
-select cron.unschedule(jobid) from cron.job where jobname = 'operator-watch-tick';
-select cron.schedule(
-  'operator-watch-tick',
-  '* * * * *',
-  $cron$
-  select net.http_post(
-    url := 'CHANGE_ME_SITE_URL/api/ow/internal/tick',
-    headers := jsonb_build_object(
-      'Content-Type', 'application/json',
-      'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'operator_watch_cron_secret')
-    ),
-    body := '{}'::jsonb,
-    timeout_milliseconds := 55000
+-- Re-running this file without replacing the site URL keeps the scheduler that is already there.
+do $sched$
+declare
+  site text := 'CHANGE_ME_SITE_URL';
+begin
+  if site like 'CHANGE' || '_ME%' then
+    raise notice 'Scheduler left as it is: replace the site URL placeholder to (re)create it.';
+    return;
+  end if;
+  perform cron.unschedule(jobid) from cron.job where jobname = 'operator-watch-tick';
+  perform cron.schedule(
+    'operator-watch-tick',
+    '* * * * *',
+    format($cron$
+    select net.http_post(
+      url := %L,
+      headers := jsonb_build_object(
+        'Content-Type', 'application/json',
+        'Authorization', 'Bearer ' || (select decrypted_secret from vault.decrypted_secrets where name = 'operator_watch_cron_secret')
+      ),
+      body := '{}'::jsonb,
+      timeout_milliseconds := 55000
+    );
+    $cron$, site || '/api/ow/internal/tick')
   );
-  $cron$
-);
+end
+$sched$;
 `;
 
 mkdirSync(join(root, 'supabase'), { recursive: true });
