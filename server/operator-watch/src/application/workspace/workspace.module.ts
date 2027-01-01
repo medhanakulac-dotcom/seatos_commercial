@@ -73,6 +73,16 @@ import { SlackBotService } from '../slack/slack.service';
 import { SlackWebApi } from '../../infrastructure/slack/slack.client';
 import { ClaudeWorkspaceAssistant } from '../../infrastructure/claude/claude.agent';
 
+import { PIPELINE_ANALYST, PIPELINE_SOURCE, PIPELINE_STORE, PipelineAnalyst, PipelineSource, PipelineStore } from '../../domain/pipeline/pipeline.ports';
+import { PipelineReviewService } from '../../domain/pipeline/review.service';
+import { ClaudePipelineAnalyst } from '../../infrastructure/pipeline/claude-pipeline';
+import { HubSpotPipelineSource } from '../../infrastructure/pipeline/hubspot-pipeline.source';
+import { InMemoryPipelineStore } from '../../infrastructure/pipeline/in-memory-pipeline.store';
+import { PgPipelineStore } from '../../infrastructure/pipeline/pg-pipeline.store';
+import { SamplePipelineSource } from '../../infrastructure/pipeline/sample-pipeline.source';
+import { PipelineController } from '../pipeline/pipeline.controller';
+import { PipelineViewService } from '../pipeline/pipeline-view.service';
+
 const AGENT_STORE = Symbol('AGENT_STORE');
 
 /**
@@ -82,7 +92,7 @@ const AGENT_STORE = Symbol('AGENT_STORE');
  */
 @Module({
   imports: [AuthModule, DatabaseModule, EmailModule],
-  controllers: [WorkspaceController, AdminController, McpController, InternalController, WeeklyDataController, WeeklyIngestController, SlackController],
+  controllers: [WorkspaceController, AdminController, McpController, InternalController, WeeklyDataController, WeeklyIngestController, SlackController, PipelineController],
   providers: [
     {
       provide: WORKSPACE_STORE,
@@ -183,6 +193,21 @@ const AGENT_STORE = Symbol('AGENT_STORE');
       useFactory: (runs: RunService, store: WorkspaceStore, queue: AgentJobQueue, claude: ClaudeLike | null, memory: ClaudeMemory | null, activity: CrmActivitySource, weekly: WeeklyDataService) =>
         new ClaudeRunWorker(runs, store, queue, claude, memory, activity, weekly),
     },
+    // Pipeline Review: the weekly review of the HubSpot sales pipeline (read-only towards HubSpot).
+    { provide: PIPELINE_STORE, inject: [PG_POOL], useFactory: (pool: Pool | null): PipelineStore => (pool ? new PgPipelineStore(pool) : new InMemoryPipelineStore()) },
+    {
+      provide: PIPELINE_SOURCE,
+      inject: [HUBSPOT_CONFIG, HubSpotClient],
+      useFactory: (config: HubSpotConfig | null, client: HubSpotClient | null): PipelineSource =>
+        crmSourceMode() === 'hubspot' && config && client ? new HubSpotPipelineSource(client) : new SamplePipelineSource(),
+    },
+    { provide: PIPELINE_ANALYST, inject: [CLAUDE], useFactory: (claude: ClaudeLike | null): PipelineAnalyst | null => claude && new ClaudePipelineAnalyst(claude) },
+    {
+      provide: PipelineReviewService,
+      inject: [PIPELINE_STORE, PIPELINE_SOURCE, PIPELINE_ANALYST],
+      useFactory: (store: PipelineStore, source: PipelineSource, analyst: PipelineAnalyst | null) => new PipelineReviewService(store, source, analyst),
+    },
+    { provide: PipelineViewService, inject: [PIPELINE_STORE, PipelineReviewService], useFactory: (store: PipelineStore, reviews: PipelineReviewService) => new PipelineViewService(store, reviews) },
     ChatHub,
     { provide: CHAT_EVENTS, useExisting: ChatHub },
     { provide: DRAFT_WRITER, useClass: TemplateDraftWriter },

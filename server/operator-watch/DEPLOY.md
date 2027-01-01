@@ -55,3 +55,25 @@ Operator Watch → Settings (admins): choose **Agent → Claude**, set the run s
 - **Chat**: re-read every 4 s instead of a websocket; no "is typing" indicators.
 - **Sign-in**: Google OIDC and cookie sessions are gone; the site's Supabase session is used.
 - **Not deployed**: `tms-tools/` and the Hermes profile in `agents/` are kept for reference only.
+
+## Pipeline Review
+
+The Pipeline Review menu reviews the HubSpot **Sales Pipeline** every Monday 06:00 Asia/Bangkok (the same one-minute
+`/internal/tick` opens and continues it) and on demand from the page.
+
+1. **Database**: run the regenerated `supabase/setup.sql` once more in the Supabase SQL editor (it adds migration
+   `014_pipeline_review.sql`; earlier migrations are skipped).
+2. **HubSpot token scopes**: besides the scopes above, the private app needs read access to what a review reads:
+   notes, emails (content needs `sales-email-read`), calls, meetings, tasks and logged chats (communications), plus
+   `files` for attachment names. Scope names differ between HubSpot accounts; pick the read scopes for those objects
+   on the private app's Scopes tab. This has not been checked against the production token: after the first review,
+   open Executive Overview → "What could not be read", which names every kind of activity HubSpot refused.
+   No write scope is used: Pipeline Review only reads HubSpot.
+3. **`HUBSPOT_SALES_PIPELINE`** (optional): the pipeline's name, default `Sales Pipeline`.
+4. **`ANTHROPIC_API_KEY`**: needed for the per-deal reading (BANT, momentum, forecast, blockers, action plan) and the
+   assistant. Without it a review holds the measured facts and rule-based risks only.
+5. **Targets**: HubSpot holds no sales targets, so pipeline coverage appears once targets are entered under
+   Pipeline Review → Settings (admins).
+
+Who can do what: everyone who may open the workspace can read reviews (`workspace:read`); starting a review and marking
+actions or support requests needs `workspace:review`; thresholds and targets need `admin:settings`.
