@@ -314,11 +314,17 @@ function Deals({ v, money, focus, clearFocus, openDeal, setOpenDeal, onSetAction
   );
 }
 
-const needsAi = <Empty>This section needs the AI reading of each deal's emails, notes and meetings, which this review does not have.</Empty>;
+/** Why a section that needs the AI reading is empty: no key when the review was built, failed readings, or the filters. */
+function NeedsAi({ v }: { v: ReviewView }) {
+  if (!v.review.ai) return <Empty>This review was built without an AI key, so it holds measured facts only. Press “Regenerate last week” to have the AI read each deal.</Empty>;
+  const failed = v.deals.filter((d) => active(d) && d.status === 'failed');
+  if (failed.length) return <Empty>The AI reading failed for {plural(failed.length, 'deal')} in view{failed[0].error ? `: ${failed[0].error}` : ''}. Regenerate last week to try again.</Empty>;
+  return <Empty>No deal in view was read by the AI. Clear the filters to see the rest.</Empty>;
+}
 
 function Bant({ v, money, openOne, drill }: SectionProps & { drill: Drill }) {
   const rows = v.deals.filter((d) => active(d) && d.assessment);
-  if (!rows.length) return needsAi;
+  if (!rows.length) return <NeedsAi v={v} />;
   const keys = ['budget', 'authority', 'need', 'timeline'] as const;
   return (
     <>
@@ -408,7 +414,7 @@ function Risks({ v, money, openOne, drill }: SectionProps & { drill: Drill }) {
 
 function ForecastSection({ v, money, openOne, drill }: SectionProps & { drill: Drill }) {
   const rows = v.deals.filter((d) => active(d) && d.assessment);
-  if (!rows.length) return needsAi;
+  if (!rows.length) return <NeedsAi v={v} />;
   const max = Math.max(1, ...v.forecast.map((x) => x.value));
   const short = compact(v.currency);
   const dated = [...rows].filter((d) => d.assessment!.forecast.category !== 'unqualified').sort((a, b) => ['commit', 'best_case', 'pipeline', 'at_risk'].indexOf(a.assessment!.forecast.category) - ['commit', 'best_case', 'pipeline', 'at_risk'].indexOf(b.assessment!.forecast.category) || (b.amount ?? 0) - (a.amount ?? 0));
