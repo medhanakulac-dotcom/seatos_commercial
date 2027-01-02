@@ -18,7 +18,7 @@ export interface PipelineSettings {
   readonly schedule: boolean;
   /** Overrides by HubSpot stage id; other stages use the defaults inferred from their label. */
   readonly stages: Readonly<Record<string, StageRule>>;
-  /** Highest BANT score when nothing but the salesperson's own notes supports it. */
+  /** Highest Buyer Readiness score when nothing but the salesperson's own notes supports it. */
   readonly salespersonNoteMax: 1 | 2 | 3;
   readonly qualifiedBant: number;
   readonly commitBant: number;
@@ -91,14 +91,14 @@ export function validatePipelineSettings(input: unknown): PipelineSettings {
       countries: amounts(t.countries, `target ${q} by country`),
     };
   }
-  const commitBant = int(b.commitBant, 'BANT for Commit', 0, 100);
-  const bestCaseBant = int(b.bestCaseBant, 'BANT for Best Case', 0, 100);
-  if (bestCaseBant > commitBant) fail('BANT for Best Case cannot be higher than for Commit');
+  const commitBant = int(b.commitBant, 'Buyer Readiness for Commit', 0, 100);
+  const bestCaseBant = int(b.bestCaseBant, 'Buyer Readiness for Best Case', 0, 100);
+  if (bestCaseBant > commitBant) fail('Buyer Readiness for Best Case cannot be higher than for Commit');
   return {
     schedule: typeof b.schedule === 'boolean' ? b.schedule : fail('schedule must be true or false'),
     stages,
     salespersonNoteMax: int(b.salespersonNoteMax, 'score limit for salesperson notes', 1, 3) as 1 | 2 | 3,
-    qualifiedBant: int(b.qualifiedBant, 'BANT for qualified', 0, 100),
+    qualifiedBant: int(b.qualifiedBant, 'Buyer Readiness for qualified', 0, 100),
     commitBant,
     bestCaseBant,
     unansweredTouches: int(b.unansweredTouches, 'unanswered touches', 1, 20),
