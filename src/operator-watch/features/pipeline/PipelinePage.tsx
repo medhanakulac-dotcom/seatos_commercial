@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { pipelineTabOfPath, writePipelineTab } from '../../../pagePaths.js';
 import { ApiError } from '../../api/http';
 import { pipelineApi, useReview, usePipelineMutation, usePipelineStatus, type Action, type DealRow, type Filter, type Metrics, type Performance, type ReviewView, type SupportRequest } from '../../api/pipeline';
 import { useMe } from '../../api/queries';
@@ -14,6 +15,7 @@ const TABS = [
   ['support', 'Management Support'], ['plan', 'Weekly Action Plan'], ['people', 'Salesperson Performance'], ['history', 'Historical Reviews'], ['ask', 'Ask AI'], ['settings', 'Settings'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
+const TAB_KEYS = TABS.map(([k]) => k) as Tab[];
 
 /** A named subset of the deals in view: what a metric tile or a bar opens in Deal Intelligence. */
 interface Focus { label: string; test: (d: DealRow) => boolean }
@@ -25,7 +27,14 @@ export function PipelinePage() {
   const status = usePipelineStatus();
   const { data: me } = useMe();
   const toast = useToast();
-  const [tab, setTab] = useState<Tab>('overview');
+  // The tab is part of the page's address (/pipeline-review/deals), so it can be linked, reloaded and stepped back to.
+  const [tab, showTab] = useState<Tab>(() => pipelineTabOfPath(TAB_KEYS));
+  const setTab = (t: Tab) => { showTab(t); writePipelineTab(TAB_KEYS, t); };
+  useEffect(() => {
+    const onPop = () => showTab(pipelineTabOfPath(TAB_KEYS));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
   const [reviewId, setReviewId] = useState<string>('latest');
   const [filter, setFilter] = useState<Filter>({});
   const [focus, setFocus] = useState<Focus | null>(null);
