@@ -10,7 +10,7 @@ import { PipelineSettingsPanel } from './PipelineSettings';
 import { BantDots, Bar, Empty, ForecastTag, HubSpotLink, LABEL, MomentumTag, RiskTag, Tag, compact, day, moneyOf, riskLabel, stamp, weekLabel } from './ui';
 
 const TABS = [
-  ['overview', 'Executive Overview'], ['changes', 'Weekly Changes'], ['deals', 'Deal Intelligence'], ['bant', 'BANT Analysis'], ['risks', 'Risk Center'], ['forecast', 'Closing Forecast'],
+  ['overview', 'Executive Overview'], ['changes', 'Weekly Changes'], ['deals', 'Deal Intelligence'], ['bant', 'Buyer Readiness Analysis'], ['risks', 'Risk Center'], ['forecast', 'Closing Forecast'],
   ['support', 'Management Support'], ['plan', 'Weekly Action Plan'], ['people', 'Salesperson Performance'], ['history', 'Historical Reviews'], ['ask', 'Ask AI'], ['settings', 'Settings'],
 ] as const;
 type Tab = (typeof TABS)[number][0];
@@ -98,7 +98,7 @@ export function PipelinePage() {
           <div className="pbar"><i style={{ width: `${s.open.status === 'syncing' ? 5 : s.open.status === 'summarizing' ? 96 : 8 + (88 * (s.open.progress.done + s.open.progress.failed)) / Math.max(1, s.open.progress.total)}%` }} /></div>
         </div>
       )}
-      {!s.ai && <div className="notice">No AI key is configured on the server, so reviews hold measured facts and rule-based risks only. BANT, momentum, forecast categories, blockers and the action plan need ANTHROPIC_API_KEY.</div>}
+      {!s.ai && <div className="notice">No AI key is configured on the server, so reviews hold measured facts and rule-based risks only. Buyer Readiness, momentum, forecast categories, blockers and the action plan need ANTHROPIC_API_KEY.</div>}
 
       <div className="tabs" role="tablist">
         {TABS.map(([k, l]) => (
@@ -148,8 +148,8 @@ function Filters({ v, filter, setFilter }: { v: ReviewView; filter: Filter; setF
       <select aria-label="Risk level" value={filter.risk ?? ''} onChange={set('risk')}><option value="">Any risk</option>{SEVERITY.map((r) => <option key={r} value={r}>{r[0].toUpperCase() + r.slice(1)} risk</option>)}</select>
       <select aria-label="ICP classification" value={filter.icp ?? ''} onChange={set('icp')}><option value="">Any ICP</option><option value="ICP">ICP</option><option value="Not ICP">Not ICP</option><option value="Unclassified">Unclassified</option></select>
       <select aria-label="Deal value" value={filter.minValue ?? ''} onChange={set('minValue')}><option value="">Any value</option><option value="10000">≥ 10k</option><option value="25000">≥ 25k</option><option value="50000">≥ 50k</option><option value="100000">≥ 100k</option></select>
-      <select aria-label="BANT score" value={filter.minBant ? `min${filter.minBant}` : filter.maxBant ? `max${filter.maxBant}` : ''} onChange={(e) => { const x = e.target.value; setFilter({ ...filter, minBant: x.startsWith('min') ? x.slice(3) : undefined, maxBant: x.startsWith('max') ? x.slice(3) : undefined }); }}>
-        <option value="">Any BANT</option><option value="max24">BANT under 25%</option><option value="max49">BANT under 50%</option><option value={`min${v.thresholds.qualifiedBant}`}>BANT ≥ {v.thresholds.qualifiedBant}%</option><option value={`min${v.thresholds.commitBant}`}>BANT ≥ {v.thresholds.commitBant}%</option>
+      <select aria-label="Buyer Readiness score" value={filter.minBant ? `min${filter.minBant}` : filter.maxBant ? `max${filter.maxBant}` : ''} onChange={(e) => { const x = e.target.value; setFilter({ ...filter, minBant: x.startsWith('min') ? x.slice(3) : undefined, maxBant: x.startsWith('max') ? x.slice(3) : undefined }); }}>
+        <option value="">Any Buyer Readiness</option><option value="max24">Buyer Readiness under 25%</option><option value="max49">Buyer Readiness under 50%</option><option value={`min${v.thresholds.qualifiedBant}`}>Buyer Readiness ≥ {v.thresholds.qualifiedBant}%</option><option value={`min${v.thresholds.commitBant}`}>Buyer Readiness ≥ {v.thresholds.commitBant}%</option>
       </select>
       <label className="d">Close from <input type="date" aria-label="Expected close from" value={filter.closeFrom ?? ''} onChange={set('closeFrom')} /></label>
       <label className="d">to <input type="date" aria-label="Expected close to" value={filter.closeTo ?? ''} onChange={set('closeTo')} /></label>
@@ -214,7 +214,7 @@ function Overview({ v, money, drill, openOne, goto, gaps }: SectionProps & { dri
         <Tile label="Closing this month" value={short(m.closingMonth.value)} detail={`${plural(m.closingMonth.count, 'deal')} by HubSpot closing date`} delta={<Delta now={m.closingMonth.value} before={p?.closingMonth.value} money={money} />} onClick={() => drill('Closing this month', (d) => active(d) && !!d.closeDate && d.closeDate >= nextDay && d.closeDate.slice(0, 7) === nextDay.slice(0, 7))} />
         <Tile label={`Closing in ${v.quarter}`} value={short(m.closingQuarter.value)} detail={`${plural(m.closingQuarter.count, 'deal')} by HubSpot closing date`} onClick={() => drill(`Closing in ${v.quarter}`, (d) => active(d) && !!d.closeDate && d.closeDate >= nextDay && inQuarter(d.closeDate))} />
         <Tile label="Need management support" value={m.needSupport ?? '—'} detail={m.needSupport == null ? na : 'deals the salesperson cannot unblock alone'} onClick={m.needSupport ? () => goto('support') : undefined} />
-        <Tile label="Average BANT" value={m.averageBant == null ? '—' : `${m.averageBant}%`} detail={m.averageBant == null ? na : `${m.assessed} deals assessed · qualified (≥${v.thresholds.qualifiedBant}%): ${m.qualified?.count ?? 0}`} delta={<Delta now={m.averageBant} before={p?.averageBant} />} onClick={m.averageBant == null ? undefined : () => goto('bant')} />
+        <Tile label="Average Buyer Readiness" value={m.averageBant == null ? '—' : `${m.averageBant}%`} detail={m.averageBant == null ? na : `${m.assessed} deals assessed · qualified (≥${v.thresholds.qualifiedBant}%): ${m.qualified?.count ?? 0}`} delta={<Delta now={m.averageBant} before={p?.averageBant} />} onClick={m.averageBant == null ? undefined : () => goto('bant')} />
         <Tile label="Enterprise" value={short(m.enterprise.value)} detail={`${plural(m.enterprise.count, 'deal')} · ${m.total.value ? Math.round((m.enterprise.value / m.total.value) * 100) : 0}% of pipeline`} onClick={() => drill('Enterprise deals', (d) => active(d) && d.enterprise)} />
         <Tile label="ICP" value={short(m.icp.value)} detail={m.icpUnclassified ? `${plural(m.icp.count, 'ICP deal')} · ${m.icpUnclassified} not classified in HubSpot` : plural(m.icp.count, 'deal')} onClick={() => drill('ICP not classified', (d) => active(d) && d.icp === 'Unclassified')} />
         <div className="card pr-tile pr-wide">
@@ -282,7 +282,7 @@ function Changes({ v, money, openOne }: SectionProps) {
     group('Moved backward or put on hold', a.filter((d) => d.move === 'backward' || d.move === 'parked'), (d) => `${d.previousStage} → ${d.stage}`),
     group('Closing date postponed', a.filter((d) => d.postponedThisWeek), (d) => `${day(d.previousCloseDate)} → ${day(d.closeDate)}${d.closePushes > 1 ? ` (pushed ${d.closePushes}× in total)` : ''}`),
     group('Amount changed', a.filter((d) => !d.isNew && d.previousAmount !== d.amount), (d) => `${money(d.previousAmount, 'none')} → ${money(d.amount, 'none')}`),
-    group('BANT changed', bantMoved, (d) => `${d.previous!.bantScore}% → ${d.assessment!.bantScore}%`),
+    group('Buyer Readiness changed', bantMoved, (d) => `${d.previous!.bantScore}% → ${d.assessment!.bantScore}%`),
     group('Momentum or forecast changed', a.filter((d) => d.assessment && d.previous && ((d.previous.momentum && d.previous.momentum !== d.assessment.momentum) || (d.previous.forecast && d.previous.forecast !== d.assessment.forecast.category))), (d) => <>{d.previous!.momentum && LABEL.momentum[d.previous!.momentum]} → {LABEL.momentum[d.assessment!.momentum]} · {d.previous!.forecast && LABEL.forecast[d.previous!.forecast]} → {LABEL.forecast[d.assessment!.forecast.category]}</>),
     group('Activity without progress', a.filter((d) => d.progressed === false && d.week.emailsOut + d.week.calls > 0), (d) => d.assessment?.progressReason ?? `${d.week.emailsOut} emails sent, ${d.week.calls} calls, no customer reply logged`, 'Why it does not count'),
   ].filter(Boolean);
@@ -305,7 +305,7 @@ function Deals({ v, money, focus, clearFocus, openDeal, setOpenDeal, onSetAction
     <>
       <div className="tools">
         <input placeholder="Search deal, company, owner…" aria-label="Search deals" value={q} onChange={(e) => setQ(e.target.value)} />
-        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="value">Largest first</option><option value="risk">Highest risk first</option><option value="bant">Lowest BANT first</option><option value="age">Longest in stage first</option></select>
+        <select aria-label="Sort" value={sort} onChange={(e) => setSort(e.target.value as typeof sort)}><option value="value">Largest first</option><option value="risk">Highest risk first</option><option value="bant">Lowest Buyer Readiness first</option><option value="age">Longest in stage first</option></select>
         {focus ? <span className="chip">{focus.label} · {rows.length} <button className="pr-link" onClick={clearFocus} aria-label="Remove this selection">✕</button></span> : <label className="d"><input type="checkbox" checked={closed} onChange={(e) => setClosed(e.target.checked)} /> include deals closed this week</label>}
         <span className="d sp">{plural(rows.length, 'deal')} · {money(rows.reduce((s2, d) => s2 + (d.amount ?? 0), 0))}</span>
       </div>
@@ -334,10 +334,10 @@ function Bant({ v, money, openOne, drill }: SectionProps & { drill: Drill }) {
           );
         })}
       </div>
-      <h2 className="st" style={{ marginTop: 20 }}>Deals by BANT, weakest first <span>0 unknown · 1 identified · 2 partly confirmed · 3 confirmed with evidence</span></h2>
+      <h2 className="st" style={{ marginTop: 20 }}>Deals by Buyer Readiness, weakest first <span>0 unknown · 1 identified · 2 partly confirmed · 3 confirmed with evidence</span></h2>
       <div className="tw">
         <table>
-          <thead><tr><th>Deal</th><th>Value</th><th>Stage</th><th>BANT</th><th>vs last week</th><th>Missing</th><th>Next action</th></tr></thead>
+          <thead><tr><th>Deal</th><th>Value</th><th>Stage</th><th>Buyer Readiness</th><th>vs last week</th><th>Missing</th><th>Next action</th></tr></thead>
           <tbody>
             {[...rows].sort((a, b) => a.assessment!.bantScore - b.assessment!.bantScore || (b.amount ?? 0) - (a.amount ?? 0)).map((d) => {
               const a = d.assessment!;
@@ -418,7 +418,7 @@ function ForecastSection({ v, money, openOne, drill }: SectionProps & { drill: D
         <div className="card">
           <h2 className="st">Forecast by category <span>deal value</span></h2>
           {v.forecast.map((x) => <Bar key={x.category} label={<ForecastTag value={x.category} />} value={x.value} max={max} text={`${short(x.value)} · ${x.count}`} onClick={() => drill(`Forecast: ${LABEL.forecast[x.category]}`, (d) => active(d) && d.assessment?.forecast.category === x.category)} />)}
-          <p className="d">Commit needs BANT ≥ {v.thresholds.commitBant}% and Best Case ≥ {v.thresholds.bestCaseBant}%, with the customer's own words as evidence; otherwise the category is lowered and the deal says why.</p>
+          <p className="d">Commit needs Buyer Readiness ≥ {v.thresholds.commitBant}% and Best Case ≥ {v.thresholds.bestCaseBant}%, with the customer's own words as evidence; otherwise the category is lowered and the deal says why.</p>
         </div>
         <div className="card">
           <h2 className="st">How deals have ended from each stage</h2>
@@ -506,7 +506,7 @@ function People({ v, money, drill }: { v: ReviewView; money: MoneyFn; drill: Dri
       <div className="tools"><button className={`b ${by === 'owner' ? 'on' : ''}`} onClick={() => setBy('owner')}>By salesperson</button><button className={`b ${by === 'country' ? 'on' : ''}`} onClick={() => setBy('country')}>By country</button></div>
       <div className="tw">
         <table>
-          <thead><tr><th>{by === 'owner' ? 'Salesperson' : 'Country'}</th><th>Active pipeline</th><th>Created</th><th>Qualified</th><th>ICP</th><th>Enterprise</th><th>Coverage</th><th>Won / lost (week)</th><th>Win rate 90d</th><th>Stalled</th><th>Avg days in stage</th><th>Avg BANT</th><th>Moving</th><th>Next step set</th><th>Overdue tasks</th><th>Forecast accuracy</th><th>Last plan done</th></tr></thead>
+          <thead><tr><th>{by === 'owner' ? 'Salesperson' : 'Country'}</th><th>Active pipeline</th><th>Created</th><th>Qualified</th><th>ICP</th><th>Enterprise</th><th>Coverage</th><th>Won / lost (week)</th><th>Win rate 90d</th><th>Stalled</th><th>Avg days in stage</th><th>Avg Buyer Readiness</th><th>Moving</th><th>Next step set</th><th>Overdue tasks</th><th>Forecast accuracy</th><th>Last plan done</th></tr></thead>
           <tbody>
             {list.map((p) => (
               <tr key={p.key} data-open onClick={() => drill(p.name, (d) => ((by === 'owner' ? d.ownerId : d.country) ?? 'none') === p.key)}>
@@ -561,7 +561,7 @@ function History({ status, money, current, onOpen, onRun }: { status: NonNullabl
       {status.reviews.length ? (
         <div className="tw">
           <table>
-            <thead><tr><th>Week</th><th>Active deals</th><th>Pipeline</th><th>Weighted</th><th>Avg BANT</th><th>Won</th><th>Lost</th><th>Built</th><th>By</th><th /></tr></thead>
+            <thead><tr><th>Week</th><th>Active deals</th><th>Pipeline</th><th>Weighted</th><th>Avg Buyer Readiness</th><th>Won</th><th>Lost</th><th>Built</th><th>By</th><th /></tr></thead>
             <tbody>
               {status.reviews.map((r) => (
                 <tr key={r.id} data-open onClick={() => onOpen(r.id)}>

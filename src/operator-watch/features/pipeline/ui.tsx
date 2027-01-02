@@ -48,10 +48,10 @@ export const day = (v: string | null | undefined, missing = '—') => (v ? DAY.f
 export const stamp = (v: string | null | undefined) => (v ? `${STAMP.format(new Date(v))} (Bangkok)` : 'never');
 export const weekLabel = (start: string) => `${day(start).replace(/ \d{4}$/, '')} – ${day(new Date(Date.parse(`${start}T12:00:00+07:00`) + 6 * 864e5).toISOString())}`;
 
-/** BANT as four labelled steps (0–3). The number is always printed, so it never rests on colour. */
+/** Buyer Readiness as four labelled steps (0–3). The number is always printed, so it never rests on colour. */
 export function BantDots({ scores }: { scores: Record<string, { score: number } | number> }) {
   return (
-    <span className="pr-bant" aria-label="BANT scores">
+    <span className="pr-bant" aria-label="Buyer Readiness scores">
       {(['budget', 'authority', 'need', 'timeline'] as const).map((k) => {
         const raw = scores[k];
         const s = typeof raw === 'number' ? raw : raw.score;

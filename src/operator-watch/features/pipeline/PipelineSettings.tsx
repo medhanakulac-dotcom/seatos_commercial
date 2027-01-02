@@ -77,10 +77,10 @@ export function PipelineSettingsPanel({ canEdit, status }: { canEdit: boolean; s
 
       <div className="card">
         <h2 className="st">Qualification and risk rules</h2>
-        {num('qualifiedBant', 'BANT % for "qualified"', 'Deals at or above this count as qualified pipeline.')}
-        {num('commitBant', 'BANT % needed for Commit', 'Below it, a Commit forecast is lowered.')}
-        {num('bestCaseBant', 'BANT % needed for Best Case', 'Below it, a Best Case forecast is lowered.')}
-        {num('salespersonNoteMax', 'Highest BANT score from salesperson notes alone (1–3)', 'Score 3 always needs the customer\'s own words (an email or chat from them). This caps a dimension that only our own notes support.')}
+        {num('qualifiedBant', 'Buyer Readiness % for "qualified"', 'Deals at or above this count as qualified pipeline.')}
+        {num('commitBant', 'Buyer Readiness % needed for Commit', 'Below it, a Commit forecast is lowered.')}
+        {num('bestCaseBant', 'Buyer Readiness % needed for Best Case', 'Below it, a Best Case forecast is lowered.')}
+        {num('salespersonNoteMax', 'Highest Buyer Readiness score from salesperson notes alone (1–3)', 'Score 3 always needs the customer\'s own words (an email or chat from them). This caps a dimension that only our own notes support.')}
         {num('unansweredTouches', 'Unanswered outreach before "no response"', 'Emails and calls in a row without a customer reply.')}
         {num('silentDays', 'Days without customer contact before a deal is "silent"', 'Counted from the last customer email, held meeting or connected call.')}
         {num('coverageGoal', 'Pipeline coverage goal (×)', 'Open pipeline wanted per unit of target still to win.', 0.5)}
