@@ -295,6 +295,15 @@
 .ow-root .pr-hs{color:var(--teal);font:600 13px var(--sans);text-decoration:none;white-space:nowrap}.ow-root .pr-hs:hover{text-decoration:underline}
 .ow-root .pr-late{color:var(--red);font-weight:700}
 .ow-root .pr-wrap{white-space:normal;min-width:200px;max-width:380px}
+.ow-root table.pr-deals{table-layout:fixed;min-width:1040px}
+.ow-root table.pr-deals th,.ow-root table.pr-deals td{white-space:normal;overflow-wrap:anywhere;text-align:left}
+.ow-root table.pr-deals .pr-wrap{min-width:0;max-width:none}
+.ow-root table.pr-deals col.c-owner{width:10%}
+.ow-root table.pr-deals col.c-stage{width:12%}
+.ow-root table.pr-deals col.c-value{width:8%}
+.ow-root table.pr-deals col.c-extra{width:30%}
+.ow-root table.pr-deals col.c-tag{width:9%}
+.ow-root table.pr-deals col.c-link{width:7%}
 .ow-root .pr-src{display:block;margin-top:3px}
 .ow-root .pr-src button,.ow-root .pr-src a{border:0;background:var(--bg);border-radius:8px;padding:2px 8px;margin:0 4px 3px 0;font:600 12px var(--sans);color:#6f665c;cursor:pointer;text-decoration:none;display:inline-block}
 .ow-root .pr-src button:hover,.ow-root .pr-src a:hover{background:var(--mint);color:var(--teal)}
