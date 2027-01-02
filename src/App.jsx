@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, lazy, Suspense } from "react";
+import { pathOfTool, toolOfPath } from "./pagePaths.js";
 import { supabase } from "./supabaseClient.js";
 import { logActivity } from "./activityLogger.js";
 import ProposalApp from "./apps/ProposalApp.jsx";
@@ -137,7 +138,20 @@ export default function App() {
   const [active, setActive] = useState("calculator");
   const [open, setOpen] = useState(true);
   const [userRole, setUserRole] = useState("member");
-  const [activeTool, setActiveTool] = useState(null);
+  // The open tool comes from the address bar, and is written back to it below.
+  const [activeTool, setActiveTool] = useState(() => toolOfPath(window.location.pathname));
+
+  // Back and Forward in the browser.
+  useEffect(() => {
+    const onPop = () => setActiveTool(toolOfPath(window.location.pathname));
+    window.addEventListener("popstate", onPop);
+    return () => window.removeEventListener("popstate", onPop);
+  }, []);
+
+  // A path already inside the tool (one of its tabs) is left as it is.
+  useEffect(() => {
+    if (toolOfPath(window.location.pathname) !== activeTool) window.history.pushState(null, "", pathOfTool(activeTool));
+  }, [activeTool]);
 
   // Listen to auth state
   useEffect(() => {
