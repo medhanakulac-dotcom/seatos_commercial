@@ -247,7 +247,9 @@ function DealTable({ rows, money, openOne, extra }: { rows: DealRow[]; money: Mo
   if (!rows.length) return <Empty>No deals.</Empty>;
   return (
     <div className="tw">
-      <table>
+      {/* Fixed columns, so the tables stacked on one tab line up with each other whatever their rows hold. */}
+      <table className="pr-deals">
+        <colgroup><col /><col className="c-owner" /><col className="c-stage" /><col className="c-value" />{extra && <col className="c-extra" />}<col className="c-tag" /><col className="c-tag" /><col className="c-link" /></colgroup>
         <thead><tr><th>Deal</th><th>Owner</th><th>Stage</th><th>Value</th>{extra && <th>{extra.head}</th>}<th>Momentum</th><th>Risk</th><th /></tr></thead>
         <tbody>
           {rows.map((d) => (
