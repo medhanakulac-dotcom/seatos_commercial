@@ -5,7 +5,7 @@ import { Markdown } from '../../lib/markdown';
 const EXAMPLES = [
   'Which deals are most likely to close this month?',
   'Which deals have not progressed for more than 30 days?',
-  'Which deals have weak BANT qualification?',
+  'Which deals have weak Buyer Readiness?',
   'Which deals need CEO support?',
   'Which Enterprise deals are at risk?',
   'Which closing dates are unrealistic?',

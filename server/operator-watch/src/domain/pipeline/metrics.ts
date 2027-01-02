@@ -245,7 +245,7 @@ export function performance(
         if (closeGap / active.length >= 0.5) p.patterns.push(`${closeGap} of ${active.length} deals have no usable closing date, so they cannot be forecast. Ask each customer for a decision date and record it.`);
         if (p.nextStepPct! < 50) p.patterns.push(`Only ${p.nextStepPct}% of deals have a next step or upcoming activity. Book the next customer meeting before ending each conversation.`);
         if (moving != null && moving / assessed.length < 0.25) p.patterns.push(`Only ${moving} of ${assessed.length} deals are really moving. Concentrate on the few with a responsive decision-maker.`);
-        if (p.averageBant != null && p.averageBant < 35) p.patterns.push(`Average BANT is ${p.averageBant}%. Budget, decision-maker and timing need to be asked and written down.`);
+        if (p.averageBant != null && p.averageBant < 35) p.patterns.push(`Average Buyer Readiness is ${p.averageBant}%. Budget, decision-maker and timing need to be asked and written down.`);
         if (!p.created.count) p.patterns.push('No new deal entered the pipeline this week.');
       }
       if (p.coverage?.ratio != null && p.coverage.ratio < settings.coverageGoal) p.patterns.push(`Pipeline covers the remaining ${p.coverage.quarter} target ${p.coverage.ratio}×; the goal is ${settings.coverageGoal}×.`);

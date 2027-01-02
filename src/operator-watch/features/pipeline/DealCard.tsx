@@ -44,7 +44,7 @@ export function DealCard({ deal, reviewId, money, open, onToggle, onSetAction }:
           <span className="lab">Stage</span>{deal.stage}
           <span className={`d ${deal.stalled ? 'pr-late' : ''}`}>{deal.daysInStage}d{deal.stageLimitDays ? ` / limit ${deal.stageLimitDays}d` : ''}</span>
         </div>
-        <div className="c"><span className="lab">BANT</span>{a ? <><b>{a.bantScore}%</b> <BantDots scores={a.bant} /></> : <span className="d">Not assessed</span>}</div>
+        <div className="c"><span className="lab">Buyer Readiness</span>{a ? <><b>{a.bantScore}%</b> <BantDots scores={a.bant} /></> : <span className="d">Not assessed</span>}</div>
         <div className="c tags">
           {deal.role === 'won' || deal.role === 'lost' || deal.role === 'excluded' ? <Tag tone={deal.role === 'won' ? 'ok' : 'bad'}>{LABEL.move[deal.move]}</Tag> : <><MomentumTag value={a?.momentum} /> <RiskTag level={deal.risk} /> {a && <ForecastTag value={a.forecast.category} />}</>}
         </div>
@@ -96,7 +96,7 @@ function DealBody({ deal, reviewId, money, onSetAction }: { deal: DealRow; revie
       {a && a.dropped > 0 && <p className="d">{a.dropped} statement{a.dropped > 1 ? 's were' : ' was'} removed because no HubSpot record supports {a.dropped > 1 ? 'them' : 'it'}.</p>}
 
       <div className="tabs">
-        {([['week', 'This week'], ['bant', 'BANT'], ['forecast', 'Risks, forecast & blockers'], ['history', 'History'], ['sources', `Source activity (${data.activities.length})`]] as const).map(([k, l]) => (
+        {([['week', 'This week'], ['bant', 'Buyer Readiness'], ['forecast', 'Risks, forecast & blockers'], ['history', 'History'], ['sources', `Source activity (${data.activities.length})`]] as const).map(([k, l]) => (
           <button key={k} className={tab === k ? 'on' : ''} onClick={() => setTab(k)}>{l}</button>
         ))}
       </div>
@@ -160,7 +160,7 @@ function DealBody({ deal, reviewId, money, onSetAction }: { deal: DealRow; revie
             );
           })}
         </div>
-      ) : <p className="d">BANT needs the AI reading of the deal's communication; none is available for this deal.</p>)}
+      ) : <p className="d">Buyer Readiness needs the AI reading of the deal's communication; none is available for this deal.</p>)}
 
       {tab === 'forecast' && (
         <div className="pr-cols">
@@ -205,7 +205,7 @@ function DealBody({ deal, reviewId, money, onSetAction }: { deal: DealRow; revie
                   <div><b>{h.stage}</b> · {money(h.amount, 'no amount')} · close {day(h.closeDate, 'not set')} · <RiskTag level={h.risk} /></div>
                   {h.assessment && (
                     <>
-                      <div>BANT <b>{h.assessment.bantScore}%</b> <BantDots scores={h.assessment.bant} /> <MomentumTag value={h.assessment.momentum} /> <ForecastTag value={h.assessment.forecast} /></div>
+                      <div>Buyer Readiness <b>{h.assessment.bantScore}%</b> <BantDots scores={h.assessment.bant} /> <MomentumTag value={h.assessment.momentum} /> <ForecastTag value={h.assessment.forecast} /></div>
                       <div className="d">{h.assessment.summary}</div>
                       {h.assessment.blocker && <div className="d">Blocker: {h.assessment.blocker}</div>}
                       {h.assessment.objections.length > 0 && <div className="d">Objections: {h.assessment.objections.join('; ')}</div>}

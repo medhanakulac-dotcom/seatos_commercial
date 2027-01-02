@@ -121,7 +121,7 @@ describe('grounding the model output', () => {
     expect(a.dropped).toBe(1);
   });
 
-  it('counts only the customer’s own words as customer-confirmed, and caps BANT accordingly', async () => {
+  it('counts only the customer’s own words as customer-confirmed, and caps Buyer Readiness accordingly', async () => {
     const fromMeeting = { text: 'Budget approved', origin: 'customer' as const, quote: 'the budget for a new booking system is approved', sources: [meeting] };
     const fromCustomer = { text: 'Budget approved', origin: 'customer' as const, quote: 'The board approved the budget of 50,000 USD', sources: [inbound] };
     const a = ground(output({ bant: { budget: dim(3, [fromMeeting]), authority: dim(3, [fromCustomer]), need: dim(3), timeline: dim(2, [{ text: 'guess', origin: 'inference', quote: '', sources: [] }]) } }), await input('9001'));

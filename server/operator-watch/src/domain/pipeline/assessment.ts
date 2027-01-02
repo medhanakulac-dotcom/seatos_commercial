@@ -6,7 +6,7 @@ import {
 } from './pipeline.types';
 import { addDays } from './week';
 
-/** The BANT questions every deal is asked. One without evidence is shown as unknown, never guessed. */
+/** The Buyer Readiness questions every deal is asked. One without evidence is shown as unknown, never guessed. */
 export const BANT_QUESTIONS: Readonly<Record<BantKey, readonly string[]>> = {
   budget: ['Has pricing been presented?', 'Has the customer confirmed their available budget?', 'Can the customer afford the proposed solution?', 'Is pricing an objection?', 'Has budget been approved?', 'Who controls the budget?'],
   authority: ['Who is the decision-maker?', 'Who is the economic buyer?', 'Who influences the decision?', 'Who is the internal champion?', 'Has the sales team communicated directly with the decision-maker?', "What is the customer's approval process?"],
@@ -113,7 +113,7 @@ export interface GroundingInput {
 /**
  * Turns the model's output into an assessment that only holds what can be checked: unknown sources are removed, a
  * documented statement without a source is dropped, a quote must really be in its source, "customer said" needs the
- * customer's own words, and BANT scores and forecast categories are limited by the evidence that is left.
+ * customer's own words, and Buyer Readiness scores and forecast categories are limited by the evidence that is left.
  */
 export function ground(raw: AssessmentOutput, input: GroundingInput): DealAssessment {
   const { facts, settings } = input;
@@ -269,7 +269,7 @@ function bantRisks(bant: Record<BantKey, BantDimension>, score: number, f: DealF
     ...(bant.authority.score === 0 ? [risk('missing_decision_maker', late ? 'high' : 'medium', 'No decision-maker is identified in HubSpot.')] : []),
     ...(bant.budget.score < 2 ? [risk('unconfirmed_budget', late ? 'high' : 'low', bant.budget.score === 0 ? 'Nothing in HubSpot shows a budget.' : 'A budget is mentioned but not confirmed.', 'budget')] : []),
     ...(bant.need.score < 2 ? [risk('weak_need', late ? 'high' : 'low', bant.need.score === 0 ? 'No business need is documented.' : 'The business need is only identified, not confirmed.', 'need')] : []),
-    ...(late && score < s.qualifiedBant ? [risk('stage_misalignment', 'high', `The deal is in ${f.stage}, but BANT is ${score}% (qualified from ${s.qualifiedBant}%).`)] : []),
+    ...(late && score < s.qualifiedBant ? [risk('stage_misalignment', 'high', `The deal is in ${f.stage}, but Buyer Readiness is ${score}% (qualified from ${s.qualifiedBant}%).`)] : []),
   ];
 }
 
@@ -292,13 +292,13 @@ function mergeRisks(all: readonly Risk[]): Risk[] {
 function limitForecast(proposed: ForecastCategory, bant: number, momentum: string, risk: Severity, f: DealFacts, s: PipelineSettings): [ForecastCategory, string | null] {
   const moving = momentum === 'accelerating' || momentum === 'progressing';
   if (proposed === 'commit') {
-    const why = [bant < s.commitBant ? `BANT is ${bant}% (Commit needs ${s.commitBant}%)` : '', !moving ? `momentum is ${momentum}` : '', risk === 'critical' ? 'a critical risk is open' : '', !isLate(f) ? `the stage is ${f.stage}` : '', f.role === 'parked' ? 'the deal is on hold' : ''].filter(Boolean);
+    const why = [bant < s.commitBant ? `Buyer Readiness is ${bant}% (Commit needs ${s.commitBant}%)` : '', !moving ? `momentum is ${momentum}` : '', risk === 'critical' ? 'a critical risk is open' : '', !isLate(f) ? `the stage is ${f.stage}` : '', f.role === 'parked' ? 'the deal is on hold' : ''].filter(Boolean);
     if (!why.length) return ['commit', null];
     const next = limitForecast('best_case', bant, momentum, risk, f, s);
     return [next[0], `Lowered from Commit: ${why.join('; ')}.`];
   }
   if (proposed === 'best_case') {
-    const why = [bant < s.bestCaseBant ? `BANT is ${bant}% (Best Case needs ${s.bestCaseBant}%)` : '', momentum === 'inactive' || momentum === 'regressing' ? `momentum is ${momentum}` : '', f.role === 'parked' ? 'the deal is on hold' : ''].filter(Boolean);
+    const why = [bant < s.bestCaseBant ? `Buyer Readiness is ${bant}% (Best Case needs ${s.bestCaseBant}%)` : '', momentum === 'inactive' || momentum === 'regressing' ? `momentum is ${momentum}` : '', f.role === 'parked' ? 'the deal is on hold' : ''].filter(Boolean);
     return why.length ? [momentum === 'inactive' || momentum === 'regressing' ? 'at_risk' : 'pipeline', `Lowered from Best Case: ${why.join('; ')}.`] : ['best_case', null];
   }
   return [proposed, null];
